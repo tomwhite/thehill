@@ -1,0 +1,185 @@
+100 REMark ##################
+110 REMark ### A.P.MORRIS ###
+120 REMark ###  THE HILL  ###
+130 REMark ###  -- QL --  ###
+140 REMark ##################
+150 :
+160 DIM player$(2,10),scores(2)
+170 RANDOMISE:scores(1)=0:scores(2)=0
+180 grav=4.9:bofs=163712:q=15
+190     set_window
+200      the_game
+210 :
+220 REMark -------------------------------
+230 DEFine PROCedure the_game
+240  names
+250  pl=RND(1 TO 2)
+260  IF pl=1 THEN 
+270   first=1:second=2:stp=1
+280  ELSE 
+290   first=2:second=1:stp=-1
+300  END IF 
+310 :
+320  REPeat hills
+330   round=0
+340   hill
+350 :
+360   REPeat until_hit
+370    round=round+1:AT#4,0,18:PRINT#4,round
+380    FOR turns=first TO second STEP stp
+390     pl=turns:STRIP#4,6
+400     AT#4,0,(7+22*(pl-1))-LEN(player$(pl))*(pl-1)
+410     PRINT#4,player$(pl)
+420     REPeat values
+430      AT#4,2,0:CLS#4,2
+440      BEEP 1000,30:AT#4,3,0:INPUT#4,"Input Angle? ",an$
+450      IF an$="" THEN GO TO 440
+460      ang=an$
+470      BEEP 1000,30:AT#4,3,0:INPUT#4,"Input Velocity? ",ve$
+480      IF ve$="" THEN GO TO 470
+490      vel=ve$
+500      AT#4,4,25:PRINT#4;'OK? (y/n)'
+510      ok$=INKEY$(-1)
+520      IF ok$=='y' THEN EXIT values
+530     END REPeat values
+540     IF pl=2 THEN ang=180-ang
+550     cl=1
+560     shoot 7,ang,vel,wind
+570     IF colv=6 THEN EXIT until_hit
+580     flare 3:BEEP 0,q,q,q,q,q,q:PAUSE 100
+590     RECOL#5,0,1,2,3,4,5,6,1
+600     wind_title
+610     cl=0:colv=1:BEEP:flare 1:house
+620     INK#4,3: IF turns=2 THEN ang=180-ang
+630     AT#4,2,((turns-1)*21+1):PRINT#4,ang;"Deg ";vel;" mps"
+640     INK#4,1:RECOL#4,0,1,2,3,4,5,5,7
+650    END FOR turns
+660   END REPeat until_hit
+670 :
+680   AT#4,1,0:CLS#4,2
+690   IF rx>100 THEN scores(1)=scores(1)+1:first=1:second=2:stp=1
+700   IF rx<100 THEN scores(2)=scores(2)+1:first=2:second=1:stp=-1
+710   AT#4,0,1:PRINT #4;scores(1)
+720   AT#4,0,22:PRINT#4;scores(2)
+730   flare 2:BEEP 0,q,q,q,q,q,q
+740   RECOL#4,0,1,2,3,4,5,5,7
+750   CSIZE#5,3,1:FLASH#5,1:AT#5,2,12:PRINT#5,"HIT!"
+760   PAUSE 100:BEEP:PAUSE 150:CSIZE#5,2,0:FLASH#5,0
+770  END REPeat hills
+780 :
+790 END DEFine the_game
+800 REMark -------------------------------
+810 DEFine PROCedure shoot (c,a,v,w)
+820  INK#5,c:AT#4,4,25:STRIP#4,7:INK#4,2:PRINT#4;'Abort? <*>':STRIP#4,6:INK#4,1
+830  tsin=SIN(RAD(a))
+840  tcos=COS(RAD(a))
+850  FOR time=.1 TO 40 STEP .1
+860   y=(v*time*tsin)-(grav*time*time)
+870   x=(v*time*tcos)-(w*time*time)
+880   abort$=INKEY$(0):IF abort$='*' THEN EXIT time
+890   IF cl=1 THEN BEEP (y*2),(y/2)
+900   hit x,y
+910   POINT#5,x+osx,y+osy
+920   IF y+osy<10 THEN EXIT time
+930   IF colv=6 OR colv=4 THEN 
+940    IF y<150 AND (rx>40 AND rx<455) THEN EXIT time
+950   END IF 
+960  END FOR time
+970  BEEP
+980 END DEFine shoot
+990 REMark -------------------------------
+1000 DEFine PROCedure hit(x,y)
+1010  osx=30:osy=11
+1020  IF pl=2 THEN osx=300
+1030  rx=INT((x+osx)*1.31+36)
+1040  ry=INT(y+osy+(59-((y+9+osy)DIV 25)))
+1050  mpos=bofs+(rx DIV 8)*2-ry*128
+1060  hi=PEEK(mpos) DIV (4^(3-(rx DIV 2) MOD 4))
+1070  lo=PEEK(mpos+1) DIV (4^(3-(rx DIV 2) MOD 4))
+1080  colv=lo && 3:colv=colv+(hi &&2)*2
+1090  colv=colv+(hi && 1)*4
+1100 END DEFine hit
+1110 REMark ------------------------
+1120 DEFine PROCedure flare(kl)
+1130  INK#5,kl:FILL#5,1
+1140  ARC_R#5 TO 0,20,RAD(100) TO 0,-20,RAD(100)
+1150  FILL#5,0:INK#5,7
+1160 END DEFine 
+1170 REMark -----------------------
+1180 DEFine PROCedure house
+1190  FOR x=15,315
+1200   FILL#5,1:INK#5,6
+1210   LINE#5,x,10:LINE_R#5 TO 0,4 TO 4,2 TO 4,-2 TO 0,-4 TO -8,0
+1220   INK#5,6:LINE_R#5,-1,3: LINE_R#5 TO 6,4 TO 6,-4:FILL#5,0
+1230  END FOR x
+1240 END DEFine house
+1250 REMark ----------------------
+1260 DEFine PROCedure blow
+1270  INK#5,5
+1280  wind=RND(0 TO 50)/10
+1290  direction=RND(184 TO 185)
+1300  wind$=FILL$((CHR$(direction)),INT(wind)+1)&'Wind'&FILL$((CHR$(direction)),INT(wind)+1)
+1310  wind_title
+1320  IF direction=185 THEN wind=-wind
+1330  INK#5,7
+1340 END DEFine blow
+1350 REMark ---------------------
+1360 DEFine PROCedure wind_title
+1370  AT#5,0,(18-(LEN(wind$)/2))
+1380  INK#5,5
+1390  PRINT#5;wind$
+1400  INK#5,7
+1410 END DEFine 
+1420 REMark -------------------
+1430 DEFine PROCedure ground
+1439  REMark (tw) changed 437 to 436 as it gives 'out of range' on some roms
+1440  BLOCK#5,436,10,0,168,4
+1450 END DEFine ground
+1470 DEFine PROCedure hill
+1480  REPeat hill_ok
+1490   CLS#5:ground
+1500   INK#5,4:FILL#5,1
+1510   hiy=RND(40 TO 100)
+1520   hix=RND(110 TO 190)
+1530   pm1=RND(0 TO 1):pm2=RND(0 TO 1)
+1540   u_ang=RND(20 TO hiy)
+1550   d_ang=RND(20 TO hiy)
+1560   IF pm1=0 THEN u_ang=-u_ang:END IF 
+1570   IF pm2=0 THEN d_ang=-d_ang:END IF 
+1580   ARC#5,40,10 TO hix,hiy,RAD(u_ang) TO 290,10,RAD(d_ang)
+1590   LINE#5,290,10 TO 40,10
+1600   FILL#5,0:INK#5,7
+1610   x=405-(pl*270):y=5:hit x,y
+1620   IF colv=4 THEN house:blow:RETurn 
+1630  END REPeat hill_ok
+1640 END DEFine hill
+1650 REMark ---------------------
+1660 DEFine PROCedure names
+1670  CLS#4:AT#4,0,3
+1680  PRINT#4;"Please enter the Players NAMES?"
+1690  FOR pl=1 TO 2
+1700   BEEP 1000,30:AT#4,2,2:CLS#4,4
+1710   PRINT#4;"Player #";pl,:INPUT#4,player$(pl)
+1720   IF LEN(player$(pl))>8 OR player$(pl)="" THEN AT#4,2,2:CLS#4,4: GO TO 1700
+1730   caps player$(pl)
+1740  END FOR pl
+1750  CLS#4
+1760  AT#4,0,7:PRINT#4;player$(1)
+1770  AT#4,0,29-LEN(player$(2)):PRINT#4;player$(2)
+1780  INK#4,0:AT#4,1,1:PRINT#4;"Hits":AT#4,1,31:PRINT#4;"Hits"
+1790  AT#4,1,16:PRINT#4,"ROUND":INK#4,1
+1800 END DEFine names
+1810 REMark ---------------------
+1820 DEFine PROCedure caps(name$)
+1830  IF CODE(name$(1))>96 AND CODE(name$(1))<127 THEN name$(1)=CHR$(CODE(name$(1))-32)
+1840 END DEFine caps
+1850 REMark ---------------------
+1860 DEFine PROCedure set_window
+1870  OPEN#6,scr_512x256a0x0
+1880   BORDER#6,17,7
+1890  OPEN #4,con_448x56a32x200:PAPER#4,5
+1900   BORDER #4,3,100:INK#4,1:CLS#4
+1910  OPEN #5,scr_448x184a32x16:PAPER#5,1
+1920   BORDER#5,3,200:INK#5,7:CLS#5
+1930   SCALE#5,184,0,0
+1940 END DEFine set_window
